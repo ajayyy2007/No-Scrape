@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NO-Scrape | Home</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    if (window.location.protocol === 'file:') {
+      alert("⚠️ You're opening this file directly from your computer!\n\nFor the buttons and APIs to work, you MUST access this app through the running server.\n\nPlease open your browser and navigate to:\nhttp://localhost:3000");
+    }
+  </script>
+</head>
+<body>
+  <div class="container">
+    <div class="navbar">
+      <a href="/" class="navbar-brand">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+        NO-Scrape
+      </a>
+      <div class="flex gap-4" id="authButtons">
+        <a href="/login.html" class="btn-secondary">Login</a>
+        <a href="/register.html" class="btn-primary">Get Started Free</a>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin: 100px 0;">
+      <h1 style="font-size: 3rem; margin-bottom: 20px;">Protect Your Website From Scrapers Instantly</h1>
+      <p style="font-size: 1.2rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 40px auto;">
+        Stop bots, headless browsers, and content thieves before they steal your data. Simple integration, powerful protection.
+      </p>
+      <div class="flex gap-4" style="justify-content: center;">
+        <a href="/register.html" class="btn-primary" style="font-size: 1.2rem; padding: 15px 30px;">Get Started Free</a>
+      </div>
+    </div>
+
+    <div style="margin: 80px 0;">
+      <h2 class="text-center mb-4">How it works</h2>
+      <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 2rem;">
+        <div class="card text-center">
+          <div style="font-size: 2rem; color: var(--accent); margin-bottom: 15px;">1. Sign Up</div>
+          <p class="text-muted">Create an account in seconds and get your unique protection API key.</p>
+        </div>
+        <div class="card text-center">
+          <div style="font-size: 2rem; color: var(--accent); margin-bottom: 15px;">2. Copy Script</div>
+          <p class="text-muted">Paste a simple &lt;script&gt; tag into your website's &lt;head&gt;.</p>
+        </div>
+        <div class="card text-center">
+          <div style="font-size: 2rem; color: var(--accent); margin-bottom: 15px;">3. See Dashboard</div>
+          <p class="text-muted">Watch bots get blocked in real-time on your dashboard.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin: 80px 0;">
+      <h2 class="text-center mb-4">Features</h2>
+      <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: 2rem;">
+        <div class="card">
+          <h3 style="color: var(--accent);">Bot Detection</h3>
+          <p>Identifies known bot and spider user agents like Selenium, Puppeteer, Scrapy, and simple cURL requests automatically.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--accent);">Honeypot Traps</h3>
+          <p>Installs invisible honeypots on your DOM that only automated scrapers interact with.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--accent);">Headless Blocking</h3>
+          <p>Detects headless browsers via window properties and dimensions to prevent automated Chrome or Firefox instances.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--accent);">Rate Abuse Detection</h3>
+          <p>Local rate limiting monitors excessively fast navigations, highlighting suspicious scraping behavior instantly.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          // User is logged in, token is kept
+          const authBtns = document.getElementById('authButtons');
+          if (authBtns) {
+            authBtns.innerHTML = '<a href="/dashboard.html" class="btn-primary">Go to Dashboard</a>';
+          }
+        }
+      } catch (err) {
+        console.log('Not logged in:', err);
+      }
+    });
+  </script>
+</body>
+</html>

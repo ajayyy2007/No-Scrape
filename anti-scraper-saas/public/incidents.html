@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>All Incidents | NO-Scrape</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body>
+  <div class="container">
+    <div class="navbar">
+      <a href="/dashboard" class="navbar-brand">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+        </svg>
+        NO-Scrape
+      </a>
+      <div class="flex gap-4" style="align-items: center;">
+        <span id="userEmail" class="text-muted"></span>
+        <a href="/dashboard" class="btn-secondary">Dashboard</a>
+        <button id="logoutBtn" class="btn-secondary">Logout</button>
+      </div>
+    </div>
+
+    <div class="card mb-4" style="max-width: 900px; margin: 0 auto;">
+      <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin: 0;">All Incidents</h3>
+      </div>
+      <p class="text-muted mb-4">Complete timeline of detected scraper activities.</p>
+      <div id="eventsList" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="text-center text-muted">Loading incidents...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    async function initIncidents() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          window.location.href = '/login';
+          return;
+        }
+        const user = await res.json();
+        document.getElementById('userEmail').textContent = user.email;
+
+        await loadEvents();
+
+        // Polling
+        setInterval(loadEvents, 5000);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch('/api/events');
+        const evts = await res.json();
+        const list = document.getElementById('eventsList');
+        
+        if (evts.length === 0) {
+          list.innerHTML = '<div class="text-center text-muted">No incidents detected yet.</div>';
+          return;
+        }
+        
+        const typeInfo = {
+          'headless': { logic: 'Detected inconsistent browser properties (webdriver/plugins).', stop: 'Request flagged as headless. Session recorded.' },
+          'honeypot': { logic: 'Interacted with invisible bot-trap link hidden from humans.', stop: 'Direct hit. IP flagged for immediate exclusion.' },
+          'rate-abuse': { logic: 'Frequency exceeded 20 actions per minute from this source.', stop: 'Rate limit triggered. Further requests throttled.' },
+          'bad-useragent': { logic: 'User-Agent matches known scraper signatures (Selenium/Scrapy).', stop: 'Bot identity confirmed. Identified as high-risk.' },
+          'unknown': { logic: 'Suspicious activity pattern detected.', stop: 'Flagged for review.' }
+        };
+
+        let html = '';
+        let lastDate = '';
+
+        evts.forEach(e => {
+          const info = typeInfo[e.type] || typeInfo['unknown'];
+          const currentDate = new Date(e.timestamp).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+          
+          if (currentDate !== lastDate) {
+            const isToday = new Date().toLocaleDateString() === new Date(e.timestamp).toLocaleDateString();
+            html += `<div class="date-header">${isToday ? 'Today' : currentDate}</div>`;
+            lastDate = currentDate;
+          }
+
+          html += `
+            <div style="border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 18px; background: #FFFFFF;">
+              <div class="flex justify-between" style="justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="flex" style="align-items: center; gap: 15px;">
+                  <span class="badge ${e.type === 'honeypot' || e.type === 'rate-abuse' ? 'warning' : 'danger'}">${e.type.toUpperCase()}</span>
+                  <code style="background: #FFFFFF; border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 0.95rem; display: inline;">${e.ip}</code>
+                </div>
+              </div>
+              <div style="font-size: 0.95rem; margin-bottom: 15px; line-height: 1.5;">
+                <p style="margin-bottom: 4px;"><strong>Detect Logic:</strong> ${info.logic}</p>
+                <p><strong>Action Taken:</strong> <span style="color: var(--accent-dim); font-weight: 700;">${info.stop}</span></p>
+              </div>
+              <div style="font-size: 0.85rem; background: #F3F1ED; padding: 8px 15px; border-radius: 6px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${e.user_agent}">
+                User-Agent: ${e.user_agent}
+              </div>
+            </div>
+          `;
+        });
+
+        list.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    initIncidents();
+  </script>
+</body>
+
+</html>

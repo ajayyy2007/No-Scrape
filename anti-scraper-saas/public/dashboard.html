@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard | NO-Scrape</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    if (window.location.protocol === 'file:') {
+      alert("⚠️ You're opening this file directly from your computer!\n\nFor the buttons and APIs to work, you MUST access this app through the running server.\n\nPlease open your browser and navigate to:\nhttp://localhost:3000");
+    }
+  </script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="navbar">
+      <a href="/" class="navbar-brand">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+        </svg>
+        NO-Scrape
+      </a>
+      <div class="flex gap-4" style="align-items: center;">
+        <span id="userEmail" class="text-muted"></span>
+        <a href="/" class="btn-secondary">Home</a>
+        <button id="logoutBtn" class="btn-secondary">Logout</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-4 mb-4">
+      <div class="stat-card">
+        <div class="label">Total Events Today</div>
+        <div class="value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Bots Blocked</div>
+        <div class="value" id="stat-bots">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Honeypot Hits</div>
+        <div class="value" id="stat-honeypot">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Suspicious IPs</div>
+        <div class="value" id="stat-ips">0</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card mb-4" style="height: 300px; display: flex; justify-content: center; align-items: center;">
+      <canvas id="eventsChart" width="400" height="100"></canvas>
+    </div>
+
+    <div class="grid" style="grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 2rem;">
+      <!-- Events Log -->
+      <div class="card">
+        <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="margin: 0;">Recent Incidents</h3>
+          <a href="/incidents" class="btn-secondary" style="padding: 4px 12px; font-size: 0.85rem;">View All</a>
+        </div>
+        <p class="text-muted mb-4">Real-time detection feed (Today only).</p>
+        <div id="eventsList" style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Incident cards will be injected here -->
+          <div class="text-center text-muted">Loading incidents...</div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="grid gap-4" style="align-content: start;">
+        <div class="card">
+          <h3>Settings</h3>
+          <div class="form-group mb-4 mt-4">
+            <label>Website URL</label>
+            <input type="text" id="settingUrl" class="form-control" readonly>
+          </div>
+          <div class="form-group mb-4">
+            <label>Your API Key</label>
+            <div class="flex gap-2">
+              <input type="text" id="settingKey" class="form-control" readonly style="flex:1;">
+              <button id="copyKeyBtn" class="btn-secondary">Copy</button>
+            </div>
+          </div>
+          <button id="regenKeyBtn" class="btn-secondary" style="width: 100%;">Regenerate Key</button>
+        </div>
+
+        <div class="card">
+          <h3>Embed Script</h3>
+          <p class="text-muted mb-4">Paste this securely into your <code>&lt;head&gt;</code> tag.</p>
+          <pre style="max-width: 100%;"><code id="embedCode" style="white-space: pre-wrap; word-break: break-all;">&lt;script src="https://yourplatform.com/protect.js" data-key="LOADING"&gt;&lt;/script&gt;</code></pre>
+          <button id="copyScriptBtn" class="btn-primary mt-4" style="width: 100%;">Copy Script</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Use / Documentation -->
+    <div class="card mt-8 mb-8" style="border-top: 4px solid var(--accent);">
+      <h3>📖 Getting Started Guide</h3>
+      <p class="text-muted">New to NO-Scrape? Here is how to use your dashboard:</p>
+      
+      <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 20px;">
+        <div>
+          <h4 style="color: var(--accent);">1. Installation</h4>
+          <p style="font-size: 0.9rem;">Copy the code from the <strong>Embed Script</strong> box on the right. Paste it anywhere inside the <code>&lt;head&gt;</code> tag of your website. Our bot detection runs instantly headers-first.</p>
+        </div>
+        <div>
+          <h4 style="color: var(--accent);">2. Monitoring</h4>
+          <p style="font-size: 0.9rem;">Check the <strong>Recent Incidents</strong> feed to see bots caught in real-time. We show you exactly <strong>by which logic</strong> we spotted the scraper (e.g. Honeypot traps) and <strong>how we stopped</strong> them.</p>
+        </div>
+        <div>
+          <h4 style="color: var(--accent);">3. Security</h4>
+          <p style="font-size: 0.9rem;">Your <strong>API Key</strong> identifies your traffic. If you suspect your key has been leaked or compromised, use the <strong>Regenerate Key</strong> button to get a new one (requires script update).</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 30px; padding: 15px; background: #FFFBF5; border: 1px dashed var(--border); border-radius: 8px;">
+        <h4 style="margin-bottom: 10px;">🛡️ Pro Tip: Testing your script</h4>
+        <p style="font-size: 0.85rem;" class="text-muted">To verify your installation, open your site in a <strong>Headless Browser</strong> or simply refresh your page 20+ times quickly. You will see your own IP appear in the "Recent Incidents" log tagged as <code>rate-abuse</code>!</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let chartInstance = null;
+
+    async function initDashboard() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          window.location.href = '/login.html';
+          return;
+        }
+        const user = await res.json();
+        document.getElementById('userEmail').textContent = user.email;
+        document.getElementById('settingUrl').value = user.website_url || 'Not set';
+        document.getElementById('settingKey').value = user.api_key;
+
+        const host = window.location.origin;
+        document.getElementById('embedCode').textContent = `<script src="${host}/protect.js" data-key="${user.api_key}"><\/script>`;
+
+        await loadStats();
+        await loadEvents();
+
+        // Polling
+        setInterval(loadEvents, 5000);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+
+        document.getElementById('stat-total').textContent = data.totalToday;
+        document.getElementById('stat-bots').textContent = data.botsBlocked;
+        document.getElementById('stat-honeypot').textContent = data.honeypotHits;
+        document.getElementById('stat-ips').textContent = data.suspiciousIps;
+
+        renderChart(data.chartData);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch('/api/events');
+        let evts = await res.json();
+        const list = document.getElementById('eventsList');
+        
+        // Filter for today only
+        const todayStr = new Date().toLocaleDateString();
+        evts = evts.filter(e => new Date(e.timestamp).toLocaleDateString() === todayStr);
+        
+        if (evts.length === 0) {
+          list.innerHTML = '<div class="text-center text-muted">No incidents detected today. Your site is safe!</div>';
+          return;
+        }
+        
+        const typeInfo = {
+          'headless': { logic: 'Detected inconsistent browser properties (webdriver/plugins).', stop: 'Request flagged as headless. Session recorded.' },
+          'honeypot': { logic: 'Interacted with invisible bot-trap link hidden from humans.', stop: 'Direct hit. IP flagged for immediate exclusion.' },
+          'rate-abuse': { logic: 'Frequency exceeded 20 actions per minute from this source.', stop: 'Rate limit triggered. Further requests throttled.' },
+          'bad-useragent': { logic: 'User-Agent matches known scraper signatures (Selenium/Scrapy).', stop: 'Bot identity confirmed. Identified as high-risk.' },
+          'unknown': { logic: 'Suspicious activity pattern detected.', stop: 'Flagged for review.' }
+        };
+
+        let html = '';
+        let lastDate = '';
+
+        evts.forEach(e => {
+          const info = typeInfo[e.type] || typeInfo['unknown'];
+          const currentDate = new Date(e.timestamp).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+          
+          if (currentDate !== lastDate) {
+            const isToday = new Date().toLocaleDateString() === new Date(e.timestamp).toLocaleDateString();
+            html += `<div class="date-header">${isToday ? 'Today' : currentDate}</div>`;
+            lastDate = currentDate;
+          }
+
+          html += `
+            <div style="border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 18px; background: #FFFFFF;">
+              <div class="flex justify-between" style="justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="flex" style="align-items: center; gap: 15px;">
+                  <span class="badge ${e.type === 'honeypot' || e.type === 'rate-abuse' ? 'warning' : 'danger'}">${e.type.toUpperCase()}</span>
+                  <code style="background: #FFFFFF; border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 0.95rem; display: inline;">${e.ip}</code>
+                </div>
+              </div>
+              <div style="font-size: 0.95rem; margin-bottom: 15px; line-height: 1.5;">
+                <p style="margin-bottom: 4px;"><strong>Detect Logic:</strong> ${info.logic}</p>
+                <p><strong>Action Taken:</strong> <span style="color: var(--accent-dim); font-weight: 700;">${info.stop}</span></p>
+              </div>
+              <div style="font-size: 0.85rem; background: #F3F1ED; padding: 8px 15px; border-radius: 6px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${e.user_agent}">
+                User-Agent: ${e.user_agent}
+              </div>
+            </div>
+          `;
+        });
+
+        list.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderChart(data) {
+      const ctx = document.getElementById('eventsChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const labels = data.map(d => d.date);
+      const counts = data.map(d => d.count);
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Scraper Events',
+            data: counts,
+            borderColor: '#FF7B00',
+            backgroundColor: 'rgba(255, 123, 0, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#E8E4D9' }, ticks: { color: '#8B857A' } },
+            x: { grid: { color: '#E8E4D9' }, ticks: { color: '#8B857A' } }
+          },
+          plugins: {
+            legend: { labels: { color: '#332F2A' } }
+          }
+        }
+      });
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    document.getElementById('copyKeyBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('settingKey').value);
+    });
+
+    document.getElementById('copyScriptBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('embedCode').textContent);
+    });
+
+    document.getElementById('regenKeyBtn').addEventListener('click', async () => {
+      if (!confirm("Are you sure? Your old script will stop working.")) return;
+      const res = await fetch('/api/settings/regenerate-key', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('settingKey').value = data.newKey;
+        const host = window.location.origin;
+        document.getElementById('embedCode').textContent = `<script src="${host}/protect.js" data-key="${data.newKey}"><\/script>`;
+      }
+    });
+
+    initDashboard();
+  </script>
+</body>
+
+</html>
